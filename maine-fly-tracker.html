@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maine River Conditions — BDN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Oswald:wght@200;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bdn-green: #04723f;
+    --bdn-dark-green: #00331b;
+    --bdn-gold: #f1bc38;
+    --bdn-gold-dark: #c99410;
+    --bdn-black: #111111;
+    --bdn-gray: #767676;
+    --bdn-light: #eeeeee;
+    --bdn-border: #ccc;
+    --bdn-white: #ffffff;
+    --bdn-muted-green: #63957e;
+
+    --ideal: #04723f;
+    --low: #c99410;
+    --high: #b5392c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bdn-light);
+    color: var(--bdn-black);
+    font-family: 'Open Sans', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .tracker {
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--bdn-white);
+    border: 1px solid var(--bdn-border);
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .tracker-header {
+    background: var(--bdn-green);
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tracker-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--bdn-gold);
+  }
+
+  .tracker-label {
+    font-family: 'Oswald', Helvetica, sans-serif;
+    font-weight: 200;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--bdn-muted-green);
+    margin-bottom: 4px;
+  }
+
+  .tracker-title {
+    font-family: 'Oswald', Helvetica, sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    color: var(--bdn-white);
+    text-transform: uppercase;
+    line-height: 1.15;
+  }
+
+  .tracker-title span {
+    color: var(--bdn-gold);
+  }
+
+  /* ── Status bar ── */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 24px;
+    background: var(--bdn-dark-green);
+    font-size: 0.7rem;
+    color: var(--bdn-muted-green);
+  }
+
+  .status-bar .live-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bdn-gold);
+    margin-right: 6px;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex;
+    gap: 18px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--bdn-light);
+    background: #fafafa;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bdn-gray);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 3px;
+    border-radius: 1px;
+  }
+
+  /* ── River list ── */
+  .river-list {
+    max-height: 620px;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-family: 'Oswald', Helvetica, sans-serif;
+    font-weight: 400;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--bdn-gray);
+    padding: 14px 24px 6px;
+    background: #fafafa;
+    border-top: 1px solid var(--bdn-light);
+  }
+
+  .river-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--bdn-light);
+    border-left: 3px solid transparent;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+    opacity: 0;
+    animation: slideIn 0.3s ease forwards;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .river-card:hover {
+    background: #f8f8f5;
+  }
+
+  .river-card[data-status="ideal"] { border-left-color: var(--ideal); }
+  .river-card[data-status="low"] { border-left-color: var(--low); }
+  .river-card[data-status="high"] { border-left-color: var(--high); }
+
+  .river-name {
+    font-family: 'Oswald', Helvetica, sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--bdn-dark-green);
+    line-height: 1.2;
+  }
+
+  .river-badge {
+    display: inline-block;
+    font-family: 'Open Sans', Georgia, serif;
+    font-size: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 1px 4px;
+    border: 1px solid var(--bdn-muted-green);
+    border-radius: 2px;
+    color: var(--bdn-muted-green);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .river-meta {
+    font-size: 0.7rem;
+    color: var(--bdn-gray);
+    margin-top: 1px;
+  }
+
+  .river-flow {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .flow-number {
+    font-family: 'Oswald', Helvetica, sans-serif;
+    font-weight: 700;
+    font-size: 1.35rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .flow-number[data-status="ideal"] { color: var(--ideal); }
+  .flow-number[data-status="low"] { color: var(--low); }
+  .flow-number[data-status="high"] { color: var(--high); }
+
+  .flow-unit {
+    font-family: 'Oswald', Helvetica, sans-serif;
+    font-weight: 200;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--bdn-gray);
+    margin-left: 2px;
+  }
+
+  .flow-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+
+  .flow-label.ideal { color: var(--ideal); }
+  .flow-label.low { color: var(--low); }
+  .flow-label.high { color: var(--high); }
+
+  /* ── Footer ── */
+  .tracker-footer {
+    padding: 12px 24px;
+    background: #fafafa;
+    border-top: 1px solid var(--bdn-light);
+    font-size: 0.65rem;
+    color: var(--bdn-gray);
+    text-align: center;
+    line-height: 1.7;
+  }
+
+  /* ── Skeleton ── */
+  .skeleton {
+    height: 52px;
+    margin: 2px 24px;
+    background: linear-gradient(90deg, var(--bdn-light) 25%, #e4e4e4 50%, var(--bdn-light) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+    border-radius: 2px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ── Scrollbar ── */
+  .river-list::-webkit-scrollbar { width: 4px; }
+  .river-list::-webkit-scrollbar-track { background: transparent; }
+  .river-list::-webkit-scrollbar-thumb { background: var(--bdn-border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="tracker">
+  <div class="tracker-header">
+    <div class="tracker-label">Live Data &bull; USGS + Brookfield</div>
+    <div class="tracker-title">Maine River <span>Conditions</span></div>
+  </div>
+
+  <div class="status-bar">
+    <span><span class="live-dot"></span><span id="status-text">Polling gauges&hellip;</span></span>
+    <span id="river-count"></span>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--ideal)"></div>Fishable</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--low)"></div>Low</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--high)"></div>High</div>
+  </div>
+
+  <div id="river-list" class="river-list">
+    <div style="padding:12px 0">
+      <div class="skeleton" style="animation-delay:0s"></div>
+      <div class="skeleton" style="animation-delay:0.08s; margin-top:6px"></div>
+      <div class="skeleton" style="animation-delay:0.16s; margin-top:6px"></div>
+      <div class="skeleton" style="animation-delay:0.24s; margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="tracker-footer">
+    Thresholds reflect typical wading &amp; float ranges<br>
+    Conditions vary &mdash; use judgment on the water
+  </div>
+</div>
+
+<script>
+(function() {
+  const usgsRivers = [
+    // W. Branch Penobscot USGS 01027500 is offline — using SafeWaters North Twin instead
+    { id: "01034500", name: "Penobscot River", reach: "West Enfield", min: 2000, max: 10000, desc: "Salmon & Smallmouth" },
+    { id: "01042500", name: "Upper Kennebec", reach: "The Forks", min: 2000, max: 5000, desc: "Below Both Outlets" },
+    { id: "01046500", name: "Kennebec River", reach: "Bingham", min: 2500, max: 6000, desc: "Bingham Section" },
+    { id: "01043500", name: "Dead River", reach: "Dead River", min: 500, max: 2500, desc: "Brook Trout & Rafting" },
+    { id: "01052100", name: "Magalloway River", reach: "Aziscohos Dam", min: 350, max: 800, desc: "Native Brook Trout" },
+    { id: "01051500", name: "Rapid River", reach: "Middle Dam", min: 400, max: 1200, desc: "Trophy Trout" },
+    { id: "01054500", name: "Androscoggin River", reach: "Rumford", min: 1500, max: 5000, desc: "Trout & Smallmouth" },
+    { id: "01019000", name: "Grand Lake Stream", reach: "Dam Release", min: 300, max: 700, desc: "Salmon" },
+    { id: "01018500", name: "St. Croix River", reach: "Vanceboro", min: 500, max: 2500, desc: "Grand Falls area" },
+    { id: "01021500", name: "Machias River", reach: "Whitneyville", min: 300, max: 1500, desc: "Smallmouth & Brook Trout" },
+    { id: "01022500", name: "Narraguagus River", reach: "Cherryfield", min: 200, max: 1000, desc: "Smallmouth & Brook Trout" },
+    { id: "01022260", name: "Pleasant River", reach: "Epping", min: 100, max: 600, desc: "Brook Trout" },
+    { id: "01063100", name: "Crooked River", reach: "Naples", min: 150, max: 600, desc: "Brown & Brook Trout" },
+    { id: "01066000", name: "Saco River", reach: "Cornish", min: 500, max: 3000, desc: "Smallmouth & Trout" },
+  ];
+
+  const safewaterRivers = [
+    { slug: "north-twin", metricName: "Total Flow", name: "W. Branch Penobscot", reach: "North Twin Dam", min: 400, max: 2500, desc: "Salmon & Trout", link: "https://safewaters.com/facility/north-twin" },
+    { slug: "moosehead-east-west-outlet", metricName: "East Outlet Gate Flow Total", name: "East Outlet", reach: "Moosehead Lake", min: 600, max: 1500, desc: "Landlocked Salmon", link: "https://safewaters.com/facility/moosehead-east-west-outlet" },
+    { slug: "rangeley", metricName: "Rangeley Lake Outflow", name: "Kennebago (proxy)", reach: "Rangeley Lake outflow", min: 80, max: 400, desc: "Watershed proxy", link: "https://safewaters.com/facility/rangeley" },
+  ];
+
+  function classify(flow, min, max) {
+    if (flow < min) return "low";
+    if (flow > max) return "high";
+    return "ideal";
+  }
+
+  async function fetchUSGS() {
+    try {
+      const ids = usgsRivers.map(r => r.id).join(',');
+      const res = await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${ids}&parameterCd=00060`);
+      const data = await res.json();
+      const ts = data.value.timeSeries;
+      const results = [];
+      usgsRivers.forEach(rc => {
+        try {
+          const m = ts.find(t => t.sourceInfo.siteCode[0].value === rc.id);
+          if (m && m.values[0] && m.values[0].value[0]) {
+            const flow = parseInt(m.values[0].value[0].value);
+            results.push({ ...rc, flow, status: classify(flow, rc.min, rc.max), source: 'usgs',
+              link: `https://waterdata.usgs.gov/monitoring-location/${rc.id}/` });
+          }
+        } catch(e) {}
+      });
+      return results;
+    } catch(e) {
+      console.warn('USGS fetch failed:', e);
+      return [];
+    }
+  }
+
+  async function fetchSafeWaters() {
+    const results = [];
+    for (const rc of safewaterRivers) {
+      try {
+        const res = await fetch(`https://api.safewaters.com/api/facility/${rc.slug}`);
+        const data = await res.json();
+        const facility = data.data && data.data[0] ? data.data[0] : data;
+        const metrics = facility.tb_facilityMatrices || facility.facilityMatrices || [];
+        const metric = metrics.find(m => (m.description || m.name || '') === rc.metricName);
+        if (metric && metric.value != null) {
+          const flow = parseInt(metric.value);
+          results.push({ ...rc, flow, status: classify(flow, rc.min, rc.max), source: 'safewaters' });
+        }
+      } catch(e) {
+        console.warn('SafeWaters fetch failed for', rc.name, e);
+      }
+    }
+    return results;
+  }
+
+  function render(results) {
+    const order = { ideal: 0, low: 1, high: 2 };
+    results.sort((a, b) => order[a.status] - order[b.status]);
+
+    const labels = { ideal: 'Fishable', low: 'Low', high: 'High' };
+    const sectionNames = { ideal: 'Fishable', low: 'Low Water', high: 'High Water' };
+    const listEl = document.getElementById('river-list');
+
+    if (results.length === 0) {
+      listEl.innerHTML = '<div style="padding:24px;text-align:center;color:var(--bdn-gray);font-size:0.85rem;">No gauge data available. Try refreshing.</div>';
+      return;
+    }
+
+    let currentSection = null;
+    let html = '';
+
+    results.forEach((r, i) => {
+      if (r.status !== currentSection) {
+        currentSection = r.status;
+        html += `<div class="section-label">${sectionNames[r.status]}</div>`;
+      }
+      const badge = r.source === 'safewaters' ? `<span class="river-badge">SafeWaters</span>` : '';
+      html += `
+        <a href="${r.link}" target="_blank" rel="noopener" class="river-card" data-status="${r.status}" style="animation-delay:${i * 0.04}s">
+          <div>
+            <div class="river-name">${r.name}${badge}</div>
+            <div class="river-meta">${r.reach} &middot; ${r.desc}</div>
+          </div>
+          <div class="river-flow">
+            <div><span class="flow-number" data-status="${r.status}">${r.flow.toLocaleString()}</span><span class="flow-unit">cfs</span></div>
+            <div class="flow-label ${r.status}">${labels[r.status]}</div>
+          </div>
+        </a>`;
+    });
+
+    listEl.innerHTML = html;
+    document.getElementById('status-text').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('river-count').textContent = `${results.length} gauges`;
+  }
+
+  async function init() {
+    // Fetch independently — if one source fails, we still show the other
+    const [usgs, sw] = await Promise.all([
+      fetchUSGS().catch(() => []),
+      fetchSafeWaters().catch(() => [])
+    ]);
+    const all = [...usgs, ...sw];
+    if (all.length > 0) {
+      render(all);
+    } else {
+      document.getElementById('status-text').textContent = 'Connection error — try refreshing';
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
